@@ -67,6 +67,17 @@ final class SearchSyncTest extends ApiTestCase
         self::assertSame('produits/engins/tracteur-x', $this->rows()[0][4] ?? null);
     }
 
+    public function testALanguageEmptiedIsRemovedFromTheIndex(): void
+    {
+        $page = $this->fixtures->page($this->site, 'x', ['fr' => ['Tracteur X', 'tracteur-x'], 'en' => ['Tractor X', 'tractor-x']], $this->tractors, 'published');
+
+        // As TranslationsType does for a language emptied, the default one too.
+        $page->removeTranslation($this->translation($page, 'fr'));
+        $this->entityManager()->flush();
+
+        self::assertSame([['page', $page->getId(), 'en', 'Tractor X', 'tractor-x', null, 'Tractor X', $this->site->getId()]], $this->rows());
+    }
+
     public function testAHiddenPageOrCategoryBranchIsRemoved(): void
     {
         $page = $this->fixtures->page($this->site, 'x', ['fr' => ['Tracteur X', 'tracteur-x']], $this->tractors, 'published');
