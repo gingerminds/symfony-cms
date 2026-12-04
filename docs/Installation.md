@@ -1,8 +1,8 @@
 # Installation
 
-Install and configure [`gingerminds/symfony-core`](https://github.com/gingerminds/symfony-core) (^1.10),
-[`gingerminds/symfony-media-manager`](https://github.com/gingerminds/symfony-media-manager) (^1.3)
-and [`gingerminds/symfony-multisite`](https://github.com/gingerminds/symfony-multisite) (^1.3)
+Install and configure [`gingerminds/symfony-core`](https://github.com/gingerminds/symfony-core) (^1.11),
+[`gingerminds/symfony-media-manager`](https://github.com/gingerminds/symfony-media-manager) (^1.4)
+and [`gingerminds/symfony-multisite`](https://github.com/gingerminds/symfony-multisite) (^1.6)
 first: the CMS registers its resources, admin menu, permissions and assets into the core, picks
 its files and medias in the media manager and scopes its contents by site and language.
 
@@ -13,11 +13,13 @@ composer require gingerminds/symfony-cms
 ```
 
 Register it after the core, media manager and multisite bundles (Flex does it for you) in
-`config/bundles.php`:
+`config/bundles.php`, with Symfony's KeyManagementBundle that the multisite bundle requires (see its
+[installation](https://github.com/gingerminds/symfony-multisite/blob/master/docs/Installation.md)):
 
 ```php
 return [
     // ...
+    Symfony\Component\KeyManagement\KeyManagementBundle::class => ['all' => true],
     Gingerminds\CoreBundle\GingermindsCoreBundle::class => ['all' => true],
     Gingerminds\MediaManagerBundle\GingermindsMediaManagerBundle::class => ['all' => true],
     Gingerminds\MultisiteBundle\GingermindsMultisiteBundle::class => ['all' => true],

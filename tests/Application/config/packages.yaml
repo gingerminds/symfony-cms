@@ -29,11 +29,14 @@ framework:
         gingerminds_media_manager_files:
             storage_service: test.rate_limiter_storage
 
+# Test key only (sodium, base64url): a project keeps its key out of the repository (env var, vault).
+key_management:
+    clients: 'sodium://?keys[gingerminds_multisite.google_credentials]=dWkwOt2cJzYzxhe6WMm37MQVfO9icL9wNOxUeDrlPBI'
+
 doctrine:
     dbal:
         url: 'sqlite:///%kernel.cache_dir%/test.db'
     orm:
-        enable_native_lazy_objects: true
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: false
         mappings:
