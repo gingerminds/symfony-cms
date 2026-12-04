@@ -112,8 +112,13 @@ abstract class BaseMenuItem implements MenuItemInterface
         $this->position = $position;
     }
 
+    /**
+     * The back office label: the name of the display translation (any language filled in), else the code.
+     */
     public function __toString(): string
     {
-        return $this->getName() ?? (string) $this->code;
+        $translation = $this->getDisplayTranslation();
+
+        return ($translation instanceof MenuItemTranslationInterface ? $translation->getName() : null) ?? (string) $this->code;
     }
 }
