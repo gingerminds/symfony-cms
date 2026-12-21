@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gingerminds\CmsBundle\Tests\Functional;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Gingerminds\CmsBundle\Site\Entity\Site;
 use Gingerminds\MultisiteBundle\Entity\Language\Language;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -22,7 +23,7 @@ abstract class ApiTestCase extends WebTestCase
         $this->client = static::createClient();
         $container = static::getContainer();
         $this->fixtures = new Fixtures(
-            $container->get(EntityManagerInterface::class),
+            $container->get(ManagerRegistry::class),
             $container->get(UserPasswordHasherInterface::class),
         );
     }
@@ -49,9 +50,15 @@ abstract class ApiTestCase extends WebTestCase
         }
 
         $this->client->request($method, $uri, server: $server, content: null !== $json ? json_encode($json, \JSON_THROW_ON_ERROR) : null);
-        $content = (string) $this->client->getResponse()->getContent();
+        $response = $this->client->getResponse();
+        $content = (string) $response->getContent();
 
-        return '' === $content ? [] : json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        // Symfony's access_token entry point (no token) answers in text/plain.
+        if ('' === $content || !str_contains((string) $response->headers->get('Content-Type'), 'json')) {
+            return [];
+        }
+
+        return json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
     }
 
     protected function entityManager(): EntityManagerInterface

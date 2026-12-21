@@ -16,9 +16,9 @@ counterpart of `gingerminds/laravel-cms`:
   and facets;
 - a public **API** of the menus, pages and search, by site and language.
 
-Requires PHP 8.4, Symfony 8.1, Doctrine ORM 3, API Platform 4.4, `symfony/workflow`,
-`symfony/messenger`, `symfony/html-sanitizer`, `gingerminds/symfony-core` ^1.9,
-`gingerminds/symfony-media-manager` ^1.2 and `gingerminds/symfony-multisite` ^1.2.
+Requires PHP 8.4, Symfony 8.2, Doctrine ORM 3, API Platform 4.4, `symfony/workflow`,
+`symfony/messenger`, `symfony/html-sanitizer`, `gingerminds/symfony-core` ^1.11,
+`gingerminds/symfony-media-manager` ^1.4 and `gingerminds/symfony-multisite` ^1.6.
 
 ## Installation
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gingerminds\CmsBundle\Tests\Functional;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Gingerminds\CmsBundle\Entity\Menu\Menu;
 use Gingerminds\CmsBundle\Entity\Menu\MenuItem;
 use Gingerminds\CmsBundle\Entity\Menu\MenuItemTranslation;
@@ -23,25 +24,40 @@ use Gingerminds\MediaManagerBundle\Entity\Media\Media;
 use Gingerminds\MultisiteBundle\Entity\Language\Language;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
+/**
+ * Small object mother for functional tests (wrapped in a rolled back
+ * transaction by DAMADoctrineTestBundle).
+ *
+ * The entity manager is read from the registry at each call: since Symfony 8.2 a request of the
+ * test client resets it, and a manager kept from setUp() would no longer be the repositories' one.
+ */
 final readonly class Fixtures
 {
     public const string PASSWORD = 'password123';
 
     public function __construct(
-        private EntityManagerInterface $entityManager,
+        private ManagerRegistry $registry,
         private UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
+    private function entityManager(): EntityManagerInterface
+    {
+        $manager = $this->registry->getManager();
+        \assert($manager instanceof EntityManagerInterface);
+
+        return $manager;
+    }
+
     public function permission(string $name): Permission
     {
-        $permission = $this->entityManager->getRepository(Permission::class)->findOneBy(['name' => $name]);
+        $permission = $this->entityManager()->getRepository(Permission::class)->findOneBy(['name' => $name]);
 
         if (null === $permission) {
             $permission = new Permission();
             $permission->setName($name);
-            $this->entityManager->persist($permission);
-            $this->entityManager->flush();
+            $this->entityManager()->persist($permission);
+            $this->entityManager()->flush();
         }
 
         return $permission;
@@ -59,8 +75,8 @@ final readonly class Fixtures
             $role->addPermission($this->permission($permission));
         }
 
-        $this->entityManager->persist($role);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($role);
+        $this->entityManager()->flush();
 
         return $role;
     }
@@ -85,9 +101,9 @@ final readonly class Fixtures
         $contributor->setLastname(ucfirst(strtok($email, '@') ?: 'Last'));
         $contributor->setUser($user);
 
-        $this->entityManager->persist($user);
-        $this->entityManager->persist($contributor);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($user);
+        $this->entityManager()->persist($contributor);
+        $this->entityManager()->flush();
 
         return $user;
     }
@@ -95,8 +111,8 @@ final readonly class Fixtures
     public function token(User $user): string
     {
         $plain = ApiToken::generatePlainToken();
-        $this->entityManager->persist(new ApiToken($user, 'test', $plain));
-        $this->entityManager->flush();
+        $this->entityManager()->persist(new ApiToken($user, 'test', $plain));
+        $this->entityManager()->flush();
 
         return $plain;
     }
@@ -106,8 +122,8 @@ final readonly class Fixtures
         $language = new Language();
         $language->setIso($iso);
         $language->setLabel($label ?? strtoupper($iso));
-        $this->entityManager->persist($language);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($language);
+        $this->entityManager()->flush();
 
         return $language;
     }
@@ -122,8 +138,8 @@ final readonly class Fixtures
         $site->setUrl($url);
         $site->setLanguages($languages);
         $site->setDefaultLanguage($default);
-        $this->entityManager->persist($site);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($site);
+        $this->entityManager()->flush();
 
         return $site;
     }
@@ -133,8 +149,8 @@ final readonly class Fixtures
         $menu = new Menu();
         $menu->setCode($code);
         $menu->setSite($site);
-        $this->entityManager->persist($menu);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($menu);
+        $this->entityManager()->flush();
 
         return $menu;
     }
@@ -152,7 +168,7 @@ final readonly class Fixtures
         $item->setPosition($position);
 
         foreach ($names as $iso => $name) {
-            $language = $this->entityManager->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
+            $language = $this->entityManager()->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
             $translation = new MenuItemTranslation();
             $translation->setLanguage($language);
             $translation->setName($name);
@@ -160,8 +176,8 @@ final readonly class Fixtures
             $item->addTranslation($translation);
         }
 
-        $this->entityManager->persist($item);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($item);
+        $this->entityManager()->flush();
 
         return $item;
     }
@@ -179,7 +195,7 @@ final readonly class Fixtures
         $category->setUnique($unique);
 
         foreach ($translations as $iso => [$name, $prefix]) {
-            $language = $this->entityManager->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
+            $language = $this->entityManager()->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
             $translation = new PageCategoryTranslation();
             $translation->setLanguage($language);
             $translation->setName($name);
@@ -187,8 +203,8 @@ final readonly class Fixtures
             $category->addTranslation($translation);
         }
 
-        $this->entityManager->persist($category);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($category);
+        $this->entityManager()->flush();
 
         return $category;
     }
@@ -205,7 +221,7 @@ final readonly class Fixtures
         $page->setStatus($status);
 
         foreach ($translations as $iso => [$title, $slug]) {
-            $language = $this->entityManager->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
+            $language = $this->entityManager()->getRepository(Language::class)->findOneBy(['iso' => $iso]) ?? $this->language($iso);
             $translation = new PageTranslation();
             $translation->setLanguage($language);
             $translation->setTitle($title);
@@ -213,8 +229,8 @@ final readonly class Fixtures
             $page->addTranslation($translation);
         }
 
-        $this->entityManager->persist($page);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($page);
+        $this->entityManager()->flush();
 
         return $page;
     }
@@ -228,8 +244,8 @@ final readonly class Fixtures
         $media->setCode($code);
         $media->setName(ucfirst($code));
         $media->setFile($file);
-        $this->entityManager->persist($media);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($media);
+        $this->entityManager()->flush();
 
         return $media;
     }
@@ -237,8 +253,8 @@ final readonly class Fixtures
     public function file(string $name = 'photo.png', string $mimeType = 'image/png'): File
     {
         $file = new File('default', 'library/' . $name, $mimeType, $name, 10);
-        $this->entityManager->persist($file);
-        $this->entityManager->flush();
+        $this->entityManager()->persist($file);
+        $this->entityManager()->flush();
 
         return $file;
     }

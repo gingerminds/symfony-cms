@@ -153,6 +153,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Requires Symfony 8.2, `gingerminds/symfony-core` 1.11, `gingerminds/symfony-multisite` 1.6
+  (KeyManagementBundle to register, see `docs/Installation.md`) and
+  `gingerminds/symfony-media-manager` 1.4 (projects generate a migration adding the `alt` column to
+  their `files` table).
+- Admin card titles are `<h2 class="card-title h5">` (were `<h5>`), same look, as the core 1.11
+  headings; a project override of the page, page category, menu, menu item forms or of the site
+  main menu card may need the new element.
 - Requires `gingerminds/symfony-multisite` ^1.5: **every language of the page, page category and
   menu item forms is optional** (`gingerminds/laravel-cms` #50806), the default one too; a
   language filled in is validated, one left empty is not saved (its existing translation removed,
