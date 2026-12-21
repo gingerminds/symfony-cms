@@ -17,7 +17,9 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Bundle\BundleInterface;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
+use Symfony\Component\KeyManagement\KeyManagementBundle;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\UX\Autocomplete\AutocompleteBundle;
 use Symfony\UX\StimulusBundle\StimulusBundle;
@@ -57,6 +59,12 @@ final class Kernel extends BaseKernel
         $routes->import(__DIR__ . '/config/routes.yaml');
     }
 
+    /**
+     * KeyManagementBundle (required by the multisite bundle) is a DependencyInjection bundle
+     * (Symfony 8.2), adapted by the kernel.
+     *
+     * @return iterable<BundleInterface|\Symfony\Component\DependencyInjection\Kernel\BundleInterface>
+     */
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
@@ -64,6 +72,7 @@ final class Kernel extends BaseKernel
         yield new TwigBundle();
         yield new TwigExtraBundle();
         yield new DoctrineBundle();
+        yield new KeyManagementBundle();
         yield new ApiPlatformBundle();
         yield new StimulusBundle();
         yield new TurboBundle();
