@@ -153,6 +153,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Requires `gingerminds/symfony-multisite` ^1.5: **every language of the page, page category and
+  menu item forms is optional** (`gingerminds/laravel-cms` #50806), the default one too; a
+  language filled in is validated, one left empty is not saved (its existing translation removed,
+  then dropped from the search index), at least one must remain. The back office labels
+  (`__toString()` of `BasePage`, `BasePageCategory`, `BaseMenuItem`: trees, parent and category
+  choices, delete modals; title column of the page list) use the display translation: the current
+  language, else the default one, else another language of the site. The API getters are
+  unchanged.
+- Symfony pinned to `8.1.*` until the 8.2 upgrade.
 - API: the category facets of `/api/pages` and `/api/search-results` load their categories with
   the list query (translations fetch-joined), not one query per category label.
 - Requires `gingerminds/symfony-core` ^1.10.3: the choices of the `status` filter of the page list

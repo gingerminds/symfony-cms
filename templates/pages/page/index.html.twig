@@ -31,7 +31,7 @@
             <span class="fw-medium">{{ item.code }}</span>
         {% endif %}
     </td>
-    <td>{{ item.title ?? '-' }}</td>
+    <td>{{ item.displayTranslation.title ?? '-' }}</td>
     <td>{{ item.category ?? '-' }}</td>
     <td>{% include '@GingermindsCms/publication/_status.html.twig' with {status: item.status} only %}</td>
     <td class="text-end">{{ block('row_actions') }}</td>

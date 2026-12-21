@@ -58,6 +58,22 @@ final class PageAdminTest extends ApiTestCase
         self::assertSame(['tractor'], $crawler->filter('#gm-list-table tbody tr')->each(static fn (Crawler $row): string => $row->filter('td')->eq(1)->text()));
     }
 
+    public function testTheListFallsBackOnAnotherLanguageThanTheDefaultOne(): void
+    {
+        $this->site->setLanguages([...$this->site->getLanguages(), $this->fixtures->language('en')]);
+        $this->entityManager()->flush();
+        $machines = $this->fixtures->pageCategory($this->site, 'machines', ['en' => ['Machines', 'machines']]);
+        $this->fixtures->page($this->site, 'mower', ['en' => ['Mower', 'mower']], $machines);
+        $this->client->loginUser($this->fixtures->user('editor@example.com', ['view pages', 'edit pages']), 'admin');
+
+        $crawler = $this->client->request('GET', self::BASE);
+
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('#gm-list-table tbody tr')->first();
+        self::assertSame('Mower', $row->filter('td')->eq(2)->text());
+        self::assertSame('Machines', $row->filter('td')->eq(3)->text());
+    }
+
     public function testCreateAPublishedPageInACategory(): void
     {
         $this->client->loginUser($this->fixtures->user('editor@example.com', ['view pages', 'edit pages']), 'admin');
@@ -125,7 +141,7 @@ final class PageAdminTest extends ApiTestCase
     public static function invalidPages(): iterable
     {
         yield 'code taken on the site' => [['page[code]' => 'tractor'], '#page_code'];
-        yield 'title required' => [['title' => ''], 'title'];
+        yield 'title required in a language filled in' => [['title' => ''], 'title'];
         yield 'slug taken once slugified' => [['page[category]' => 'products', 'slug' => 'Tracteur X'], 'slug'];
         yield 'slug taken in the category' => [['page[category]' => 'products', 'slug' => 'tracteur-x'], 'slug'];
         yield 'blank slug taken in the category' => [['page[category]' => 'products', 'slug' => ''], 'slug'];

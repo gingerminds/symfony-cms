@@ -96,7 +96,7 @@ final class MenuItemAdminTest extends ApiTestCase
         self::assertCount(0, $crawler->filter('#menu-item-pane-translations .gm-test-form-include'));
     }
 
-    public function testTheNameIsRequiredInTheDefaultLanguage(): void
+    public function testAtLeastOneLanguageIsRequired(): void
     {
         $this->client->loginUser($this->fixtures->user('editor@example.com', superAdmin: true), 'admin');
 
@@ -108,7 +108,46 @@ final class MenuItemAdminTest extends ApiTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('active', (string) $crawler->filter('#menu-item-tab-translations')->attr('class'), 'The invalid tab is open.');
+        self::assertSelectorTextContains('#menu-item-pane-translations', 'At least one language must be filled in.');
         self::assertSame(0, $this->entityManager()->getRepository(MenuItem::class)->count());
+    }
+
+    public function testTheNameIsRequiredInALanguageFilledIn(): void
+    {
+        $this->client->loginUser($this->fixtures->user('editor@example.com', superAdmin: true), 'admin');
+
+        $crawler = $this->client->request('GET', $this->base() . '/new');
+        $crawler = $this->client->submit($crawler->filter('form[name="menu_item"]')->form([
+            'menu_item[code]' => 'contact',
+            $this->translationField('url') => '/contact',
+        ]));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $crawler->filter(\sprintf('#menu_item_translations_%d_name.is-invalid', $this->site->getDefaultLanguage()?->getId())));
+    }
+
+    public function testTheDefaultLanguageMayBeLeftEmptyTheLabelsFallBackOnAnother(): void
+    {
+        $en = $this->fixtures->language('en');
+        $this->site->setLanguages([...$this->site->getLanguages(), $en]);
+        $this->entityManager()->flush();
+        $this->client->loginUser($this->fixtures->user('editor@example.com', superAdmin: true), 'admin');
+
+        $crawler = $this->client->request('GET', $this->base() . '/new');
+        $this->client->submit($crawler->filter('form[name="menu_item"]')->form([
+            'menu_item[code]' => 'contact',
+            $this->translationField('name', (int) $en->getId()) => 'Contact us',
+        ]));
+
+        self::assertResponseRedirects($this->base());
+        $item = $this->entityManager()->getRepository(MenuItem::class)->findOneBy(['code' => 'contact']);
+        self::assertInstanceOf(MenuItem::class, $item);
+        self::assertCount(1, $item->getTranslations());
+
+        $crawler = $this->client->request('GET', $this->base());
+        self::assertSame(['Contact us'], $crawler->filter('.sortable-item .fw-medium')->each(static fn (Crawler $node): string => $node->text()));
+        $crawler = $this->client->request('GET', $this->base() . '/new');
+        self::assertSame(['', 'Contact us'], $this->parentChoices($crawler));
     }
 
     public function testTheParentIsChosenInTheTreeOfTheMenuWithoutCycle(): void
@@ -195,9 +234,9 @@ final class MenuItemAdminTest extends ApiTestCase
         return '/admin/menus/' . $this->menu->getId() . '/items';
     }
 
-    private function translationField(string $field): string
+    private function translationField(string $field, ?int $languageId = null): string
     {
-        return \sprintf('menu_item[translations][%d][%s]', $this->site->getDefaultLanguage()?->getId(), $field);
+        return \sprintf('menu_item[translations][%d][%s]', $languageId ?? $this->site->getDefaultLanguage()?->getId(), $field);
     }
 
     /**

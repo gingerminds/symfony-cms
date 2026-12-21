@@ -149,8 +149,13 @@ abstract class BasePage implements PageInterface, SearchIndexableInterface, Excl
         $this->hiddenFromSearch = $hiddenFromSearch;
     }
 
+    /**
+     * The back office label: the title of the display translation (any language filled in), else the code.
+     */
     public function __toString(): string
     {
-        return $this->getTitle() ?? (string) $this->code;
+        $translation = $this->getDisplayTranslation();
+
+        return ($translation instanceof PageTranslationInterface ? $translation->getTitle() : null) ?? (string) $this->code;
     }
 }
